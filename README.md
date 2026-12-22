@@ -26,13 +26,13 @@ Overmind is a small LAN-only web interface for managing Docker Compose stacks an
 python3.9 overmind.py
 ```
 
-The server listens on port `8080` by default. On the first run, open the UI from an allowed IP address and choose an admin password. The password is saved in `config.json`.
+The server listens on port `8080` by default. If `config.json` does not exist, Overmind generates a default file and exits. Inspect and edit the file, set a non-empty `admin_password`, and restart the application. Overmind will not start while the password is empty.
 
 The default whitelist contains only localhost addresses. Add the IP addresses of devices that should access Overmind to `allowed_ips` in `config.json`, then restart the application.
 
 ## Configuration
 
-`config.json` is intentionally excluded from Git because it contains the cleartext admin password. It is created on first run if it does not exist. Its structure is:
+`config.json` is intentionally excluded from Git because it contains the cleartext admin password. If it does not exist, Overmind generates a default file and exits so you can inspect and change it before restarting. Its structure is:
 
 ```json
 {

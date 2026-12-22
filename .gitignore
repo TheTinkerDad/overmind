@@ -1,3 +1,5 @@
 __pycache__/
 *.py[cod]
 config.json
+/stacks/*
+!/stacks/add-compose-files.here

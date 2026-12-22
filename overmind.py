@@ -1053,13 +1053,38 @@ class OvermindServer(ThreadingHTTPServer):
         super().__init__(address, OvermindHandler)
 
 
-def main() -> int:
-    root = Path(__file__).resolve().parent
+def load_config_for_startup(root: Path) -> Tuple[Optional[Config], int]:
+    config_path = root / "config.json"
+    if not config_path.exists():
+        try:
+            Config(path=config_path).save()
+        except OSError as exc:
+            print("Could not generate config.json: %s" % exc, file=sys.stderr)
+            return None, 1
+        print(
+            "Default config.json generated. Inspect and change it, then restart the application.",
+            flush=True,
+        )
+        return None, 0
     try:
-        config = Config.load(root / "config.json")
+        config = Config.load(config_path)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print("Could not load config.json: %s" % exc, file=sys.stderr)
-        return 1
+        return None, 1
+    if not config.admin_password.strip():
+        print(
+            "admin_password is empty in config.json. Set a password and restart the application.",
+            flush=True,
+        )
+        return None, 1
+    return config, 0
+
+
+def main() -> int:
+    root = Path(__file__).resolve().parent
+    config, status = load_config_for_startup(root)
+    if config is None:
+        return status
     runner = CommandRunner()
     run_init_script(root / "init.sh", runner)
     manager = StackManager(root / "stacks", config, runner)

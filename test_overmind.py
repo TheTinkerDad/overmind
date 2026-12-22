@@ -1,10 +1,12 @@
 import base64
 import http.client
+import io
 import json
 import os
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from overmind import (
@@ -13,6 +15,7 @@ from overmind import (
     OvermindApp,
     OvermindServer,
     StackManager,
+    load_config_for_startup,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -145,6 +148,44 @@ class OvermindTests(unittest.TestCase):
             self.assertEqual(loaded.admin_password, "secret")
             self.assertTrue(loaded.ip_allowed("127.0.0.1"))
             self.assertFalse(loaded.ip_allowed("192.0.2.10"))
+
+    def test_missing_config_generates_defaults_and_stops_startup(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            output = io.StringIO()
+            with redirect_stdout(output):
+                config, status = load_config_for_startup(root)
+            self.assertIsNone(config)
+            self.assertEqual(status, 0)
+            self.assertIn("Default config.json generated", output.getvalue())
+            self.assertIn("restart", output.getvalue())
+            loaded = Config.load(root / "config.json")
+            self.assertEqual(loaded.port, 8080)
+            self.assertEqual(loaded.allowed_ips, ["127.0.0.1", "::1"])
+            self.assertEqual(loaded.admin_password, "")
+            self.assertEqual(loaded.exclusive_groups, [])
+
+    def test_empty_password_prevents_startup(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            self.make_config(root).save()
+            output = io.StringIO()
+            with redirect_stdout(output):
+                config, status = load_config_for_startup(root)
+            self.assertIsNone(config)
+            self.assertEqual(status, 1)
+            self.assertIn("admin_password is empty", output.getvalue())
+
+    def test_nonempty_password_allows_startup_configuration(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
+            root = Path(temporary)
+            config = self.make_config(root)
+            config.admin_password = "secret"
+            config.save()
+            loaded, status = load_config_for_startup(root)
+            self.assertEqual(status, 0)
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded.admin_password, "secret")
 
     def test_http_requires_authentication_for_ui_and_state(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temporary:
