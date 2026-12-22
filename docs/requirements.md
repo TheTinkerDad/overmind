@@ -30,3 +30,12 @@ Besides the stacks folder there should be a config.json file which contains the 
  - A port Overmind is running on
  - An admin password - yes, simply as clear text in this config file for now. By default it should be empty and Overmind should ask for setting up a password on the first run, which gets saved into the config file.
  - A list of exclusions - this describes whether stack 1 can run at the same time as stack 2 or stack 3, etc. Let's say stack 1 and stack 2 are exclusive. If I click Start on stack 1 and stack 2 is running, stack 2 should be gracefully stopped before stack 1 is started.
+
+## Post-design improvements
+
+- Added automatic default `config.json` generation with startup instructions, and prevented startup when `admin_password` is empty.
+- Added explicit confirmation and failure-safe handling for host shutdown and reboot, including stopping all stacks before either action.
+- Added support for overlapping exclusive stack groups and both `.yaml` and `.yml` compose files.
+- Added a YAML service-name fallback when Docker Compose cannot parse a file.
+- Added automated tests with mocked Docker commands and no host power-action execution.
+- Added repository ignore rules for local configuration and stack contents while preserving the stacks placeholder.
