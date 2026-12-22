@@ -1,0 +1,77 @@
+# Overmind
+
+Overmind is a small LAN-only web interface for managing Docker Compose stacks and basic Docker host operations. It uses Python 3.9 and only the Python standard library.
+
+## Features
+
+- Discovers `docker-compose-*.yaml` and `docker-compose-*.yml` files in `stacks/`
+- Caches compose parsing and checks for changes every 10 seconds
+- Shows stack services, raw compose details, and health status
+- Starts, stops, and restarts stacks with Docker Compose
+- Stops mutually exclusive stacks before starting another stack
+- Shows host uptime, OS, and Docker version
+- Shuts down or reboots the host after confirmation, stopping all stacks first
+- Runs `init.sh` whenever Overmind starts
+
+## Requirements
+
+- Python 3.9
+- Docker with the Docker Compose CLI plugin
+- Bash for `init.sh`
+- `systemctl` and sufficient privileges for host shutdown and reboot operations
+
+## Start Overmind
+
+```bash
+python3.9 overmind.py
+```
+
+The server listens on port `8080` by default. On the first run, open the UI from an allowed IP address and choose an admin password. The password is saved in `config.json`.
+
+The default whitelist contains only localhost addresses. Add the IP addresses of devices that should access Overmind to `allowed_ips` in `config.json`, then restart the application.
+
+## Configuration
+
+`config.json` is intentionally excluded from Git because it contains the cleartext admin password. It is created on first run if it does not exist. Its structure is:
+
+```json
+{
+  "port": 8080,
+  "allowed_ips": [
+    "127.0.0.1",
+    "::1",
+    "192.168.1.50"
+  ],
+  "admin_password": "",
+  "exclusive_groups": [
+    ["stack1", "stack2"]
+  ]
+}
+```
+
+Each exclusive group contains stack names that cannot run concurrently. Overmind uses the stack names derived from filenames such as `docker-compose-stack1.yaml`.
+
+Overmind uses HTTP Basic authentication and does not encrypt traffic. Use it only on a trusted LAN and protect `config.json` appropriately.
+
+## Stacks and initialization
+
+Place Compose files in `stacks/`, for example:
+
+```text
+stacks/docker-compose-stack1.yaml
+stacks/docker-compose-stack2.yml
+```
+
+The `init.sh` file beside `stacks/` is executed on every application start. Replace its placeholder command with any initialization commands your host requires.
+
+## Host power actions
+
+Shutdown and reboot require an explicit confirmation in the UI. Overmind runs `docker compose down` for every discovered stack before invoking `systemctl poweroff` or `systemctl reboot`. If a stack cannot be stopped, the power action is not attempted.
+
+## Tests
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3.9 -m unittest -v
+```
+
+The tests mock Docker commands and do not execute host shutdown or reboot actions.
