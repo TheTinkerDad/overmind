@@ -51,6 +51,20 @@ The default whitelist contains only localhost addresses. Add the IP addresses of
 
 Each exclusive group contains stack names that cannot run concurrently. Overmind uses the stack names derived from filenames such as `docker-compose-stack1.yaml`.
 
+For a more complicated setup, groups can overlap:
+
+```json
+{
+  "exclusive_groups": [
+    ["stack1", "stack2", "stack3"],
+    ["stack3", "stack4"],
+    ["stack5", "stack6"]
+  ]
+}
+```
+
+In this example, `stack1`, `stack2`, and `stack3` are mutually exclusive, while `stack3` is also exclusive with `stack4`. Thus, starting `stack3` while `stack1` and `stack4` are running stops both before starting it. `stack1` and `stack4` can run together because they do not share a group. The `stack5` and `stack6` pair is independent of the other groups.
+
 Overmind uses HTTP Basic authentication and does not encrypt traffic. Use it only on a trusted LAN and protect `config.json` appropriately.
 
 ## Stacks and initialization
